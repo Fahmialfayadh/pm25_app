@@ -3,11 +3,11 @@ uvicorn>=0.30
 pandas>=2.2
 numpy>=2.0
 requests>=2.32
-scikit-learn>=1.5
+scikit-learn==1.6.1
 xgboost>=2.1
 joblib>=1.4
 streamlit>=1.40
 
 # xrfm needs a CPU torch build first:
-#   pip install torch --index-url https://download.pytorch.org/whl/cpu
-#   pip install xrfm
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install xrfm
