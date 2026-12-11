@@ -1,16 +1,17 @@
 fastapi>=0.115
 uvicorn>=0.30
 pandas>=2.2
-numpy>=2.0
 requests>=2.32
-scikit-learn==1.6.1
-xgboost>=2.1
-joblib>=1.4
 streamlit>=1.40
 
-# PyTorch CPU
---extra-index-url https://download.pytorch.org/whl/cpu
-torch
+scikit-learn==1.9.1
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
 
-# xRFM
-xrfm
+xgboost-cpu==3.4.1
+xrfm==0.4.5
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
