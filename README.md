@@ -4,6 +4,8 @@ API prediksi rata-rata PM2.5 harian satu hari ke depan memakai model dari
 **experiment 6 arm `dedup`** (studi ablasi fitur terbaik), dijalankan bersama
 baseline **persistence** agar hasil tiap model bisa dibandingkan langsung.
 
+model pipeline : [https://github.com/Fahmialfayadh/fp-machine](https://github.com/Fahmialfayadh/final-project-machine_learning)
+
 ## Isi
 
 | File | Fungsi |
