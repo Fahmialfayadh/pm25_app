@@ -5,7 +5,7 @@
 
 from turtle import st
 
-from openmeteo import TIMEZONES, fetch_weather, init_db, load_data, save_data
+from services.openmeteo import TIMEZONES, fetch_weather, init_db, load_data, save_data
 import requests
 
 

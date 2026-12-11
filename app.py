@@ -13,7 +13,7 @@ import pandas as pd
 import streamlit as st
 
 import predictor
-from database import (
+from database.database import (
     init_db,
     init_prediction_table,
     load_data,
@@ -21,7 +21,7 @@ from database import (
     save_data,
     save_predictions,
 )
-from openmeteo import HISTORY_DAYS, fetch_air_quality
+from services.openmeteo import HISTORY_DAYS, fetch_air_quality
 
 MODEL_ORDER = ["ridge", "rf", "xgb", "xrfm", "avg"]
 MODEL_LABELS = {
@@ -131,11 +131,13 @@ def refresh_history(location, latitude, longitude, timezone, last_stored):
     yesterday = pd.Timestamp(datetime.now(ZoneInfo(timezone)).date() - timedelta(days=1))
 
     if last_stored is None:
-        missing = HISTORY_DAYS
+        # Full allowed window: a 15-day fetch yields only one predictable
+        # target, which cannot be drawn as a line or scored.
+        missing = MAX_PAST_DAYS
     else:
         missing = (yesterday - last_stored).days
         if missing <= 0:
-            missing = HISTORY_DAYS  # manual refresh: refetch the recent window
+            missing = MAX_PAST_DAYS  # manual refresh: refetch the full window
         missing = min(missing, MAX_PAST_DAYS)
 
     fetched = fetch_air_quality(location, latitude, longitude, timezone, days=missing)
@@ -282,7 +284,13 @@ stored = load_data(latitude, longitude)
 last_stored = pd.to_datetime(stored["date"]).max() if not stored.empty else None
 force_refresh = st.session_state.pop("force_refresh", False)
 
-if force_refresh or last_stored is None or last_stored < yesterday:
+# The length check backfills locations stored with only a 15-day window.
+if (
+    force_refresh
+    or last_stored is None
+    or last_stored < yesterday
+    or len(stored) < MAX_PAST_DAYS
+):
     try:
         with st.spinner("Memperbarui data harian dari Open-Meteo..."):
             stored = refresh_history(location, latitude, longitude, timezone, last_stored)
@@ -421,12 +429,18 @@ long["Seri"] = long["model"].map(
 )
 long = long[(long["model"] == "aktual") | long["Seri"].isin(chosen_labels)]
 
-first_day = wide.index.min().strftime("%Y-%m-%d")
-last_day = wide.index.max().strftime("%Y-%m-%d")
+first_day = wide.index.min()
+last_day = wide.index.max()
+if first_day == last_day:
+    # Single target date: a zero-width domain renders an empty chart.
+    first_day -= pd.Timedelta(days=1)
+    last_day += pd.Timedelta(days=1)
+first_day = first_day.strftime("%Y-%m-%d")
+last_day = last_day.strftime("%Y-%m-%d")
 
 chart = (
     alt.Chart(long)
-    .mark_line()
+    .mark_line(point=len(wide) < 2)
     .encode(
         x=alt.X(
             "target_date:T",

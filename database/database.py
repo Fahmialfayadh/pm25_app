@@ -5,7 +5,7 @@ import pandas as pd
 from datetime import datetime
 from pathlib import Path
 
-from openmeteo import HOURLY_VARIABLES
+from services.openmeteo import HOURLY_VARIABLES
 
 
 DATA_DIR = Path(__file__).parent / "data"

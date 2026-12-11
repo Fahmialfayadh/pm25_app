@@ -67,7 +67,9 @@ prediksi terakhir.
 
 Saat dibuka, dashboard mengecek tanggal terakhir yang tersimpan. Kalau masih di
 belum kemarin, aplikasi mengambil kekurangan harinya dari Open-Meteo lalu
-menyimpannya. Tombol **Perbarui sekarang** memaksa ambil ulang 15 hari terakhir
+menyimpannya. Isi awal (atau lokasi lama berisi 15 hari) dilengkapi sampai 92 hari terakhir —
+batas `past_days` Open-Meteo — supaya ada deret prediksi untuk digambar dan
+dinilai. Tombol **Perbarui sekarang** memaksa ambil ulang 92 hari terakhir
 (misalnya untuk menarik revisi nilai dari penyedia data).
 
 Zona waktu tiap kota disimpan di `city_centers[*].timezone` pada
