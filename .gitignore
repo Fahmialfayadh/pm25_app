@@ -1,0 +1,9 @@
+# python gitignore file for the project
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+
+.venv/
+
+PRODUCT.md
+DESIGN.md
