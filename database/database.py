@@ -8,7 +8,8 @@ from pathlib import Path
 from services.openmeteo import HOURLY_VARIABLES
 
 
-DATA_DIR = Path(__file__).parent / "data"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "air_quality.sqlite"
 
 # All columns produced by fetch_air_quality().
@@ -103,6 +104,23 @@ def load_data(lat, lon):
         )
 
 
+def load_all_data():
+    """Return the daily rows of every stored location."""
+
+    with sqlite3.connect(DB_PATH) as conn:
+        frame = pd.read_sql_query(
+            """
+            SELECT *
+            FROM air_quality
+            ORDER BY date
+            """,
+            conn,
+        )
+
+    frame["date"] = pd.to_datetime(frame["date"])
+    return frame
+
+
 def init_prediction_table():
     """Create the prediction store: one row per model and target date."""
 
@@ -182,6 +200,25 @@ def load_predictions(lat, lon):
             """,
             conn,
             params=(lat, lon),
+        )
+
+    frame["target_date"] = pd.to_datetime(frame["target_date"])
+    frame["origin_date"] = pd.to_datetime(frame["origin_date"])
+
+    return frame
+
+
+def load_all_predictions():
+    """Return every stored prediction row."""
+
+    with sqlite3.connect(DB_PATH) as conn:
+        frame = pd.read_sql_query(
+            """
+            SELECT *
+            FROM predictions
+            ORDER BY target_date, model
+            """,
+            conn,
         )
 
     frame["target_date"] = pd.to_datetime(frame["target_date"])

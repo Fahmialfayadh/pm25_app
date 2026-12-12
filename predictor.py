@@ -15,6 +15,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import pandas as pd
 
 import features
 
@@ -123,3 +124,57 @@ def predict_all(history, latitude, longitude, city_scale):
         predictions["avg"] = float(np.mean(list(predictions.values())))
 
     return {"predictions": predictions, "persistence": anchor}
+
+
+def predict_windows(history, latitude, longitude, city_scale):
+    """Return next-day predictions for every 15-day window in `history`.
+
+    One row per window, with `origin_date`, `target_date`, `persistence`, and
+    one column per loaded model plus `avg`. Models are called once on the whole
+    feature matrix, so scoring 31 cities does not pay per-window overhead.
+    """
+    meta = load_meta()
+    models = load_models()
+
+    history = history.sort_values("date").reset_index(drop=True)
+    if len(history) < features.HISTORY_DAYS or not models:
+        return pd.DataFrame()
+
+    windows = [
+        history.iloc[start : start + features.HISTORY_DAYS]
+        for start in range(len(history) - features.HISTORY_DAYS + 1)
+    ]
+    rows = [
+        features.build_features(window, latitude, longitude, city_scale)
+        for window in windows
+    ]
+    matrix = pd.concat(rows, ignore_index=True)[meta["features"]].to_numpy(
+        dtype=np.float32
+    )
+
+    if not np.isfinite(matrix).all():
+        raise ValueError("Feature matrix contains NaN/inf; check the history.")
+
+    anchors = np.array(
+        [float(window[features.TARGET_COL].iloc[-1]) for window in windows]
+    )
+    origins = [window["date"].iloc[-1] for window in windows]
+
+    frame = pd.DataFrame(
+        {
+            "origin_date": origins,
+            "target_date": [
+                pd.Timestamp(origin) + pd.Timedelta(days=1) for origin in origins
+            ],
+            "persistence": anchors,
+        }
+    )
+
+    for name, model in models.items():
+        scaled = np.ravel(model.predict(matrix))
+        frame[name] = scaled * meta["target_std"] + meta["target_mean"] + anchors
+
+    model_names = [name for name in MODEL_NAMES if name in models]
+    frame["avg"] = frame[model_names].mean(axis=1)
+
+    return frame

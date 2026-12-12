@@ -15,7 +15,8 @@ model pipeline : [https://github.com/Fahmialfayadh/fp-machine](https://github.co
 | `api.py` | FastAPI: `GET /health`, `POST /predict` |
 | `openmeteo.py` | Ambil data hourly Open-Meteo lalu agregasi harian (`days` hari, default 15) |
 | `database.py` | Simpan/ambil riwayat harian dan riwayat prediksi di `data/air_quality.sqlite` |
-| `app.py` | Dashboard Streamlit: angka sekarang & besok, riwayat + prediksi, performa model, data harian |
+| `app.py` | Entrypoint dashboard Streamlit (dua tab); implementasi di paket `dashboard/` |
+| `dashboard/` | Modul UI: `constants.py` (konstanta/CSS), `data.py` (cache & agregasi nasional), `charts.py`, `scoring.py`, `components.py`, `sidebar.py`, `city_tab.py`, `indonesia_tab.py` |
 
 ## Menyiapkan model
 
@@ -82,8 +83,10 @@ yang tidak mengikuti batas longitude).
 
 ## Halaman
 
-Urutan halaman mengikuti kegunaan, bukan simetri:
+Dua tab: **Kota** (utama) untuk detail lokasi, dan **Indonesia** (sekunder)
+untuk ringkasan 31 kota. Sidebar pemilihan lokasi berlaku untuk tab Kota.
 
+**Tab Kota**
 1. **Angka sekarang dan besok** — dua blok sejajar dengan ukuran sama: PM2.5
    terukur pada hari terakhir data, dan prediksi `t+1`. Masing-masing disertai
    kategori kualitas udara (Baik/Sedang/Tidak sehat/Sangat tidak sehat/
@@ -94,9 +97,31 @@ Urutan halaman mengikuti kegunaan, bukan simetri:
 3. **Performa model** — tabel MAE, RMSE, dan skill terhadap persistence pada
    rentang yang dipilih (judul menampilkan rentang aktif), plus kolom prediksi
    tanggal target. Rata-rata di baris pertama, persistence di baris terakhir.
-   Unduhan CSV riwayat prediksi.
+   Dua grafik mendampingi tabel: batang MAE/RMSE per model dan garis error harian
+   (`prediksi − aktual`) per model. Hover menampilkan tanggal dan nilai; garis
+   persistence digambar putus-putus. Unduhan CSV riwayat prediksi.
 4. **Data harian** — grafik rata-rata dan maksimum, tabel ringkas, dan unduhan
    CSV.
+
+**Tab Indonesia**
+1. **Angka sekarang dan besok** — rata-rata terukur 31 kota pada tanggal data
+   terakhir dan rata-rata prediksi `t+1` dari 31 prediksi kota.
+2. **Riwayat & prediksi** — grafik garis rata-rata 31 kota: aktual dan prediksi
+   per model, batas garis putus-putus di tanggal aktual terakhir.
+3. **Performa model 31 kota** — tabel dan grafik yang sama dengan tab Kota,
+   dihitung dari semua pasangan kota-hari pada rentang yang dipilih.
+4. **Data harian** — grafik rata-rata dan maksimum harian 31 kota, plus tabel.
+5. **Peringkat kota** — bar horizontal: batang nilai terukur terakhir, titik
+   prediksi `t+1`. Kolom **Cari kota** memfilter peringkat tanpa menghapus
+   pilihan kota di tab Kota. Cakupan ditampilkan sebagai `n/31 kota`.
+
+Rata-rata Indonesia adalah rata-rata sederhana 31 kota latih, bukan rata-rata
+tertimbang populasi. Prediksi Indonesia adalah rata-rata 31 prediksi kota, bukan
+model terpisah. Metrik 31 kota dihitung dari semua pasangan kota-hari pada
+rentang yang dipilih, bukan rata-rata skor per kota. Tab Indonesia membaca data
+31 kota yang sudah tersimpan; prediksi kota yang belum ada dihitung saat tab
+dibuka lalu di-cache. Pembaruan otomatis di sidebar tetap berlaku untuk kota
+yang dipilih di tab Kota.
 
 Tanggal target adalah `t+1` dari hari terakhir data. Karena data harian berakhir
 kemarin, target prediksi yang tampil adalah **hari ini**, bukan besok; label di
